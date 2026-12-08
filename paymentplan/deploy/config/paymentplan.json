@@ -1,0 +1,13 @@
+{
+  "http_addr": ":8080",
+  "queue": "payments",
+  "migration_phase": "old_only",
+  "redis": {
+    "old": {"addr": "redis-old:6379"},
+    "new": {"addr": "redis-new:6379"}
+  },
+  "postgres_dsn": "postgres://postgres:postgres@postgres:5432/ledger?sslmode=disable",
+  "worker_concurrency": 32,
+  "reconcile_interval": "500ms",
+  "enqueue_retries": 3
+}

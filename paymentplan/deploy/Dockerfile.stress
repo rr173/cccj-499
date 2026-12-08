@@ -1,0 +1,15 @@
+# Builds the acceptance driver (paystress).
+#
+# Build from the repository root:
+#   docker build -f paymentplan/deploy/Dockerfile.stress -t paymentplan-stress .
+FROM golang:1.24-bookworm AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+COPY paymentplan/go.mod paymentplan/go.sum ./paymentplan/
+RUN cd paymentplan && go mod download
+COPY . .
+RUN cd paymentplan && CGO_ENABLED=0 go build -trimpath -o /out/paystress ./cmd/paystress
+
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /out/paystress /paystress
+ENTRYPOINT ["/paystress"]

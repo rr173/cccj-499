@@ -1,0 +1,69 @@
+# Acceptance environment for the payment-plan online migration.
+#
+# Two independent Redis instances (old/new), an independent PostgreSQL
+# ledger, the payment-plan service, and the stress/acceptance driver.
+#
+# Run from this directory:
+#   docker compose up --build --abort-on-container-exit --exit-code-from stress
+#
+# The stress container exits 0 only when every acceptance invariant holds.
+
+services:
+  redis-old:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [migration]
+
+  redis-new:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [migration]
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ledger
+    networks: [migration]
+
+  app:
+    build:
+      context: ../..
+      dockerfile: paymentplan/deploy/Dockerfile.app
+    # The config file is baked into the image (writable there) so the
+    # service can persist migration phase changes; mount a writable
+    # directory at /etc/paymentplan to supply your own.
+    ports:
+      - "8080:8080"
+    depends_on:
+      - redis-old
+      - redis-new
+      - postgres
+    networks: [migration]
+
+  stress:
+    build:
+      context: ../..
+      dockerfile: paymentplan/deploy/Dockerfile.stress
+    environment:
+      PAYSTRESS_API: http://app:8080
+      PAYSTRESS_DSN: postgres://postgres:postgres@postgres:5432/ledger?sslmode=disable
+    command:
+      - run
+      - -duration
+      - "75s"
+      - -workers
+      - "24"
+      - -merchants
+      - "8"
+      - -biznos
+      - "40"
+      - -records
+      - /tmp/paystress-records.jsonl
+    depends_on:
+      - app
+    networks: [migration]
+
+networks:
+  migration:

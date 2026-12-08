@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Add `paymentplan`: a scheduled-deduction service with online queue migration between two Redis instances. Supports schedule/reschedule/cancel of merchant-scoped payment plans, continuous dual-write, cutover and smooth config reloads (SIGHUP / admin API), exactly-once deduction into an independent PostgreSQL ledger, and a docker-compose acceptance environment with a concurrent stress/verifier driver (`paymentplan/`, see `paymentplan/README.md`)
+
 ## [0.26.0] - 2026-02-03
 
 ### Upgrades
